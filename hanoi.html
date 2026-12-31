@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torres de Hanoi</title>
+<style>
+:root{color-scheme:light dark;--fondo:#dfe9e6;--panel:#f7faf8;--tinta:#14302d;--suave:#47635f;--linea:#b9cbc6;--acento:#0b6a60;--sobre:#fff;--madera:#c89a63;--madera2:#a87945;--bien:#0b6a60;
+font-family:ui-rounded,"SF Pro Rounded","Avenir Next","Segoe UI",system-ui,sans-serif;font-size:17px}
+.rumba{--acento:#b3283f}
+@media(prefers-color-scheme:dark){:root{--fondo:#10211f;--panel:#1a302d;--tinta:#eaf3f0;--suave:#a9c1bb;--linea:#37524d;--acento:#6fd3c2;--sobre:#0c2320;--madera:#b98a55;--madera2:#8d6438;--bien:#6fd3c2}.rumba{--acento:#ff96a5;--sobre:#3a0a14}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);line-height:1.45}
+main{width:min(1040px,100% - 32px);margin:auto;padding:18px 0 48px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+.cabecera{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:1.9rem;line-height:1.1;margin:0;font-weight:750;letter-spacing:-.02em}
+.nav{margin-left:auto;display:flex;gap:10px;align-items:center}
+.nav a{color:var(--acento);font-weight:600;padding:10px 4px}
+.objetivo{flex-basis:100%;margin:0;color:var(--suave);max-width:65ch}
+.ajustes{display:flex;flex-wrap:wrap;gap:10px 28px;margin-bottom:14px}
+fieldset{border:0;padding:0;margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+legend{float:left;padding:0;font-weight:600}
+.segmentos{display:flex;background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:3px}
+.segmentos label{position:relative;cursor:pointer}
+.segmentos input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.segmentos span{display:block;padding:7px 13px;border-radius:9px;min-width:40px;text-align:center}
+.segmentos input:checked+span{background:var(--acento);color:var(--sobre);font-weight:650}
+.segmentos input:focus-visible+span{outline:3px solid var(--acento);outline-offset:2px}
+.zona{display:grid;gap:16px}
+.con-carta .zona{grid-template-columns:minmax(0,1fr) 250px;align-items:start}
+.mesa,.carta,.puntos{background:var(--panel);border:1px solid var(--linea);border-radius:18px}
+.mesa{padding:16px;min-width:0}
+.marcadores{display:flex;flex-wrap:wrap;gap:4px 28px;margin:0}
+.marcadores div{display:flex;gap:8px;align-items:baseline}
+.marcadores dt{color:var(--suave)}
+.marcadores dd{margin:0;font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.tablero{--alto:34px;--suelo:46px;position:relative;margin:10px 0 4px;height:calc(var(--suelo) + (var(--cap) + 1)*var(--alto) + 34px);user-select:none;-webkit-user-select:none}
+.rumba .tablero{--alto:56px}
+.palos{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--np),1fr)}
+.palo{position:relative;border:0;background:none;padding:0;border-radius:14px;cursor:pointer;touch-action:none}
+.palo:hover{background:color-mix(in srgb,var(--acento) 7%,transparent)}
+.palo.elegido{background:color-mix(in srgb,var(--acento) 13%,transparent)}
+.palo.pista{box-shadow:inset 0 0 0 3px var(--acento)}
+.palo::before{content:"";position:absolute;left:calc(50% - 6px);width:12px;bottom:var(--suelo);height:calc(var(--cap)*var(--alto) + 14px);border-radius:6px 6px 0 0;background:linear-gradient(90deg,var(--madera),var(--madera2))}
+.palo b{position:absolute;left:0;right:0;bottom:4px;font-weight:600;color:var(--suave)}
+.base{position:absolute;left:0;right:0;bottom:calc(var(--suelo) - 14px);height:14px;border-radius:5px;background:linear-gradient(var(--madera),var(--madera2));pointer-events:none}
+.pieza{position:absolute;translate:-50% 0;height:var(--alto);pointer-events:none;display:flex;align-items:center;justify-content:center;gap:.35em;font-weight:750;border:2px solid var(--panel);border-radius:11px;box-shadow:inset 0 -5px 0 #0002;will-change:transform}
+.pieza.arriba{z-index:3}
+.cubo{font-size:1.35rem}.cubo small{font-size:.62em}
+.c0{background:#cf2f48;color:#fff}.c1{background:#1d68b8;color:#fff}.c2{background:#f3c22f;color:#2c2305}
+.estado{min-height:1.5em;margin:0 0 12px;text-align:center;font-weight:550}
+.botones{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.boton{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:10px 16px;font-weight:600;cursor:pointer;min-height:44px}
+.boton:hover:not(:disabled){border-color:var(--acento)}
+.boton:disabled{opacity:.45;cursor:default}
+.boton.fuerte{background:var(--acento);border-color:var(--acento);color:var(--sobre)}
+.carta{padding:16px}
+h2{font-size:1.15rem;margin:0 0 4px}
+.carta p{margin:0 0 12px;color:var(--suave);font-size:.9rem}
+.columnas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.columna{display:flex;flex-direction:column-reverse;gap:3px;border-radius:12px;padding:4px;border:2px solid transparent}
+.columna .cubo{height:42px;font-size:1.1rem;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:.3em;font-weight:750}
+.columna span:first-child{color:var(--suave);font-weight:600}
+.columna.hecha{border-color:var(--bien)}
+.columna.hecha span:first-child{color:var(--bien)}
+.puntos{margin-top:16px;padding:16px}
+.puntos p{margin:0 0 12px;color:var(--suave)}
+.tabla{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--linea);white-space:nowrap;font-variant-numeric:tabular-nums}
+th{color:var(--suave);font-weight:600}
+td:last-child{text-align:right;padding-right:0}
+.puntos .botones{justify-content:flex-start;margin-top:14px;align-items:center}
+.quitar{background:none;border:0;color:var(--acento);cursor:pointer;padding:8px;text-decoration:underline}
+.ayuda{margin-top:16px;color:var(--suave)}
+.ayuda summary{cursor:pointer;font-weight:600;color:var(--tinta);padding:8px 0}
+.ayuda p{max-width:70ch;margin:4px 0 8px}
+kbd{font:inherit;font-weight:650;border:1px solid var(--linea);border-radius:6px;padding:0 6px;background:var(--panel);color:var(--tinta)}
+dialog{border:1px solid var(--linea);border-radius:20px;background:var(--panel);color:var(--tinta);padding:26px;width:min(430px,calc(100% - 28px));text-align:center}
+dialog::backdrop{background:#06151399}
+dialog h2{font-size:1.6rem}
+.estrellas{font-size:2.4rem;line-height:1;letter-spacing:.08em;color:#d99a00;margin:0 0 8px}
+.guardar{display:flex;gap:8px;margin:16px 0 0}
+.guardar input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--linea);border-radius:12px;background:var(--fondo)}
+.aviso{min-height:1.5em;margin:6px 0 10px;color:var(--bien);font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:760px){
+ main{width:calc(100% - 20px);padding-top:10px}
+ h1{font-size:1.3rem}.con-carta .zona{grid-template-columns:minmax(0,1fr)}
+ .nav{font-size:.88rem;gap:8px}.nav .boton{padding:8px 10px}.rumba .objetivo,.rumba legend{display:none}
+ .cabecera{margin-bottom:10px}.ajustes{margin-bottom:10px}.zona{gap:10px}
+ .carta{order:-1;display:grid;grid-template-columns:1fr 190px;gap:0 12px;padding:12px}
+ .carta h2,.carta p{grid-column:1}.columnas{grid-column:2;grid-row:1/3;gap:4px}
+ .columna{padding:2px}.columna .cubo{height:28px;font-size:1rem}
+ .mesa{padding:12px 8px}.tablero{--alto:30px}.rumba .tablero{--alto:44px}
+ .segmentos span{padding:7px 10px}.boton{padding:10px 12px}.cubo{font-size:1.15rem}
+}
+</style>
+</head>
+<body>
+<script>
+/* Motor común de los juegos de mástiles: tablero, animación, reloj, guardado y puntuaciones. */
+const Almacen = {
+  leer(k, defecto) { try { return JSON.parse(localStorage.getItem(k)) ?? defecto; } catch { return defecto; } },
+  guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+};
+const FORMATO = 'juegos-logicos-puntuaciones', K_PUNTOS = FORMATO + '-v1'; // la misma lista que usaba la versión anterior
+const K_JUGADOR = 'juegos-logicos-jugador', K_SONIDO = 'juegos-logicos-sonido';
+const ROMANOS = ['I', 'II', 'III', 'IV'];
+
+function crear(etiqueta, props = {}, ...hijos) {
+  const e = Object.assign(document.createElement(etiqueta), props);
+  e.append(...hijos);
+  return e;
+}
+const reloj = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+/* cfg: { id, nombre, otro:[href,texto], objetivo, palo, mastiles, ayuda, opciones:[{id,titulo,valores:[[valor,texto]]}],
+          capacidad(op), crear(op)->{pegs,meta}, resolver(pegs,meta)->[[de,a]], ganado(pegs,meta), motivo(pegs,de,a)->texto|null,
+          pieza(id,op)->elemento, nombrePieza(id), detalle(op), siguiente(op)->op|null, renovable(op), recordAntiguo?(op,minimo), carta? } */
+function iniciarJuego(cfg) {
+  const K = 'juegos-logicos-' + cfg.id, np = cfg.mastiles;
+  const memoria = Almacen.leer(K, null) || {};
+  memoria.partidas ||= {}; memoria.records ||= {}; memoria.op ||= {};
+  const op = {};
+  for (const o of cfg.opciones) {
+    const v = memoria.op[o.id];
+    op[o.id] = o.valores.some(x => x[0] === v) ? v : o.inicial;
+  }
+  let g, elegido = null, arrastre = null, ignorarClic = false, demo = null, marcha = false, ultimo = 0, sonido = Almacen.leer(K_SONIDO, true);
+  let piezas = new Map(), borrador = null;
+  const clave = () => cfg.opciones.map(o => op[o.id]).join('-');
+  const persistir = () => { memoria.op = { ...op }; Almacen.guardar(K, memoria); };
+
+  /* ---------- Página ---------- */
+  document.body.insertAdjacentHTML('afterbegin', `<main>
+    <header class="cabecera"><h1></h1><div class="nav"><button class="boton" id="sonido" aria-pressed="true"></button><a></a></div><p class="objetivo"></p></header>
+    <form class="ajustes" id="ajustes"></form>
+    <div class="zona"><section class="mesa" aria-label="Tablero">
+      <dl class="marcadores"><div><dt>Movimientos</dt><dd id="mov"></dd></div><div><dt>Mínimo posible</dt><dd id="min"></dd></div><div><dt>Tiempo</dt><dd id="tiempo"></dd></div><div><dt>Récord</dt><dd id="record"></dd></div></dl>
+      <div class="tablero" id="tablero"><div class="base"></div><div class="palos" id="palos"></div><div id="piezas" aria-hidden="true"></div></div>
+      <p class="estado" id="estado" role="status"></p>
+      <div class="botones"><button class="boton" id="deshacer">Deshacer</button><button class="boton" id="rehacer">Rehacer</button><button class="boton" id="pista">Pista</button><button class="boton" id="reiniciar">Reiniciar</button><button class="boton" id="nueva"></button><button class="boton" id="solucion">Ver solución</button></div>
+    </section></div>
+    <details class="ayuda"><summary>Cómo se juega</summary><div id="ayuda"></div></details>
+    <section class="puntos"><h2>Puntuaciones</h2><p>Las cinco mejores partidas de cada nivel, guardadas en este navegador. El archivo incluye las de los dos juegos.</p><div class="tabla" id="tabla"></div>
+      <div class="botones"><button class="boton" id="exportar">Guardar archivo</button><button class="boton" id="importar">Cargar archivo</button><input type="file" id="fichero" accept=".json,application/json" hidden><span id="avisoPuntos" role="status"></span></div></section>
+  </main>
+  <dialog id="final" aria-labelledby="titFinal"><p class="estrellas" id="estrellas"></p><h2 id="titFinal"></h2><div id="resumen"></div>
+    <form class="guardar" id="guardar"><input name="jugador" maxlength="24" required placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="nickname"><button class="boton">Guardar puntuación</button></form>
+    <p class="aviso" id="avisoFinal" role="status"></p><div class="botones"><button class="boton" id="repetir">Repetir</button><button class="boton fuerte" id="seguir"></button></div></dialog>`);
+  const $ = id => document.getElementById(id);
+  document.body.classList.add(cfg.id);
+  document.querySelector('h1').textContent = cfg.nombre;
+  document.querySelector('.objetivo').textContent = cfg.objetivo;
+  Object.assign(document.querySelector('.nav a'), { href: cfg.otro[0], textContent: cfg.otro[1] });
+  for (const t of cfg.ayuda) $('ayuda').append(crear('p', { textContent: t }));
+  $('ayuda').insertAdjacentHTML('beforeend', `<p>Teclado: <kbd>1</kbd> a <kbd>${np}</kbd> elegir ${cfg.palo.toLowerCase()}, <kbd>U</kbd> deshacer, <kbd>Y</kbd> rehacer, <kbd>P</kbd> pista, <kbd>Esc</kbd> soltar.</p>`);
+  for (const o of cfg.opciones) {
+    const caja = crear('div', { className: 'segmentos' });
+    for (const [valor, texto] of o.valores) {
+      const r = crear('input', { type: 'radio', name: o.id, checked: op[o.id] === valor });
+      r.addEventListener('change', () => { op[o.id] = valor; abrir(); });
+      r.dataset.valor = valor;
+      caja.append(crear('label', {}, r, crear('span', { textContent: texto })));
+    }
+    $('ajustes').append(crear('fieldset', {}, crear('legend', { textContent: o.titulo }), caja));
+  }
+  const palos = Array.from({ length: np }, (_, i) => {
+    const b = crear('button', { type: 'button', className: 'palo' }, crear('b', { textContent: `${cfg.palo} ${ROMANOS[i]}` }));
+    b.addEventListener('click', () => { if (!ignorarClic) elegir(i); });
+    $('palos').append(b);
+    return b;
+  });
+  const tablero = $('tablero');
+  tablero.style.setProperty('--np', np);
+  if (cfg.carta) { document.body.classList.add('con-carta'); document.querySelector('.zona').append(cfg.carta.elemento); }
+
+  /* ---------- Sonido ---------- */
+  let audio;
+  function toc(frecuencias, vol = .12) {
+    if (!sonido) return;
+    try {
+      audio ||= new AudioContext();
+      audio.resume();
+      frecuencias.forEach((f, i) => {
+        const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * .1;
+        o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .7, t + .09);
+        v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + .12);
+        o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .13);
+      });
+    } catch { /* sin audio disponible se juega igual */ }
+  }
+  function pintarSonido() { $('sonido').textContent = sonido ? 'Sonido: sí' : 'Sonido: no'; $('sonido').setAttribute('aria-pressed', sonido); }
+  $('sonido').onclick = () => { sonido = !sonido; Almacen.guardar(K_SONIDO, sonido); pintarSonido(); toc([330]); };
+
+  /* ---------- Partida ---------- */
+  const copiar = p => p.map(x => [...x]);
+  function montar(base, guardada) {
+    pararDemo(); elegido = null; arrastre = null; marcha = false;
+    g = { inicio: base.pegs, meta: base.meta, pegs: copiar(base.pegs), hechos: [], rehacer: [], segundos: 0, pistas: 0, ayudada: false, fin: false, plan: null };
+    g.minimo = cfg.resolver(g.pegs, g.meta).length;
+    if (guardada) {
+      for (const [de, a] of guardada.hechos) {
+        if (!g.pegs[de]?.length || !g.pegs[a] || cfg.motivo(g.pegs, de, a)) throw new Error('partida guardada no válida');
+        g.pegs[a].push(g.pegs[de].pop()); g.hechos.push([de, a]);
+      }
+      g.segundos = Number(guardada.segundos) || 0; g.pistas = Number(guardada.pistas) || 0; g.ayudada = !!guardada.ayudada;
+    }
+    tablero.style.setProperty('--cap', cfg.capacidad(op));
+    $('piezas').replaceChildren(); piezas = new Map();
+    g.pegs.flat().forEach(id => { const e = cfg.pieza(id, op); e.classList.add('pieza'); piezas.set(id, e); $('piezas').append(e); });
+    cfg.carta?.pintar(g.meta);
+    colocar(); marcadores();
+  }
+  function abrir() {
+    const guardada = memoria.partidas[clave()];
+    if (guardada) {
+      try {
+        montar(guardada, guardada); persistir();
+        return decir(g.hechos.length ? 'Partida recuperada. Sigue donde la dejaste.' : `Elige ${cfg.articulo} para empezar.`);
+      } catch { delete memoria.partidas[clave()]; }
+    }
+    nueva();
+  }
+  function nueva() { montar(cfg.crear(op)); guardarPartida(); decir(`Elige ${cfg.articulo} para empezar.`); }
+  function reiniciar() { montar({ pegs: g.inicio, meta: g.meta }); guardarPartida(); decir('Vuelta al principio.'); }
+  function guardarPartida() {
+    if (g.fin) delete memoria.partidas[clave()];
+    else memoria.partidas[clave()] = { pegs: g.inicio, meta: g.meta, hechos: g.hechos, segundos: g.segundos, pistas: g.pistas, ayudada: g.ayudada };
+    persistir();
+  }
+
+  /* ---------- Dibujo ---------- */
+  const decir = t => { $('estado').textContent = t; };
+  function situar(e, palo, altura, alzada) {
+    e.style.left = `${(palo + .5) * 100 / np}%`;
+    e.style.bottom = alzada ? 'calc(var(--suelo) + var(--cap)*var(--alto) + 20px)' : `calc(var(--suelo) + ${altura}*var(--alto))`;
+    e.classList.toggle('arriba', alzada);
+  }
+  function colocar() { g.pegs.forEach((p, i) => p.forEach((id, h) => situar(piezas.get(id), i, h, false))); }
+  const sinAnimar = matchMedia('(prefers-reduced-motion: reduce)');
+  /* Anima desde donde se ve la pieza ahora hasta su sitio nuevo; si cambia de mástil, pasa por encima. */
+  function deslizar(e, cambio, ms) {
+    const a = e.getBoundingClientRect();
+    e.getAnimations().forEach(x => x.cancel()); e.style.transform = '';
+    cambio();
+    if (sinAnimar.matches) return;
+    const b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    const cima = Math.min(tablero.getBoundingClientRect().top + 8 - b.top, dy);
+    const pasos = Math.abs(dx) > 4
+      ? [{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx}px,${cima}px)`, offset: .2 }, { transform: `translate(0,${cima}px)`, offset: .6 }, { transform: 'none' }]
+      : [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }];
+    e.classList.add('arriba');
+    e.animate(pasos, { duration: ms, easing: 'ease-out' }).onfinish = () => { if (e !== piezaElegida()) e.classList.remove('arriba'); };
+  }
+  const piezaElegida = () => elegido === null ? null : piezas.get(g.pegs[elegido].at(-1));
+  function marcadores() {
+    $('mov').textContent = g.hechos.length; $('min').textContent = g.minimo; $('tiempo').textContent = reloj(g.segundos);
+    const r = record(); $('record').textContent = r === null ? '—' : r === 0 ? 'Perfecto' : `mínimo +${r}`;
+    $('deshacer').disabled = !g.hechos.length || g.fin || !!demo; $('rehacer').disabled = !g.rehacer.length || g.fin || !!demo;
+    $('pista').disabled = g.fin || !!demo; $('solucion').disabled = g.fin; $('solucion').textContent = demo ? 'Parar' : 'Ver solución';
+    const nuevo = cfg.renovable(op); $('nueva').hidden = !nuevo; $('nueva').textContent = cfg.textoNueva;
+    palos.forEach((b, i) => {
+      b.classList.toggle('elegido', elegido === i);
+      b.setAttribute('aria-pressed', elegido === i);
+      b.setAttribute('aria-label', `${cfg.palo} ${i + 1}: ${g.pegs[i].length ? 'de abajo arriba, ' + g.pegs[i].map(cfg.nombrePieza).join(', ') : 'vacía'}`.replace('vacía', cfg.vacio));
+    });
+    cfg.carta?.marcar(g.pegs, g.meta);
+  }
+  const quitarPista = () => palos.forEach(b => b.classList.remove('pista'));
+
+  /* ---------- Movimientos ---------- */
+  function elegir(i) {
+    if (demo) return;
+    if (g.fin) return decir('Partida terminada. Reinicia o empieza otra.');
+    if (elegido === null) {
+      if (!g.pegs[i].length) return decir('Ahí no hay nada que mover.');
+      elegido = i; const e = piezaElegida();
+      deslizar(e, () => situar(e, i, 0, true), 140); e.classList.add('arriba');
+      decir(`Has cogido ${cfg.nombrePieza(g.pegs[i].at(-1))}. ¿Dónde va?`); return marcadores();
+    }
+    if (elegido === i) { soltar(); return decir('Lo has dejado donde estaba.'); }
+    intentar(elegido, i);
+  }
+  function soltar() {
+    if (elegido === null) return;
+    const e = piezaElegida(), i = elegido; elegido = null;
+    deslizar(e, () => situar(e, i, g.pegs[i].length - 1, false), 140); marcadores();
+  }
+  function intentar(de, a) {
+    const no = cfg.motivo(g.pegs, de, a);
+    if (no) { toc([150], .1); decir(no); return false; }
+    g.rehacer = []; mover(de, a); return true;
+  }
+  function mover(de, a, { registrar = true, ms = 300 } = {}) {
+    const id = g.pegs[de].pop(), e = piezas.get(id);
+    g.pegs[a].push(id); elegido = null; quitarPista();
+    deslizar(e, () => situar(e, a, g.pegs[a].length - 1, false), ms);
+    if (registrar) {
+      g.hechos.push([de, a]);
+      // el plan de la pista sigue valiendo si se ha seguido
+      g.plan = g.plan?.length && g.plan[0][0] === de && g.plan[0][1] === a ? g.plan.slice(1) : null;
+      if (!marcha && !demo) { marcha = true; ultimo = performance.now(); }
+    } else g.plan = null;
+    toc([260 + 30 * g.pegs[a].length]);
+    decir(''); 
+    if (cfg.ganado(g.pegs, g.meta)) ganar();
+    guardarPartida(); marcadores();
+  }
+  function deshacer() {
+    if (!g.hechos.length || g.fin || demo) return;
+    soltar(); const [de, a] = g.hechos.pop(); g.rehacer.push([de, a]);
+    mover(a, de, { registrar: false }); decir('Movimiento deshecho.');
+  }
+  function rehacer() {
+    if (!g.rehacer.length || g.fin || demo) return;
+    soltar(); const [de, a] = g.rehacer.pop(); mover(de, a);
+  }
+  const plan = () => g.plan ||= cfg.resolver(g.pegs, g.meta);
+  function pista() {
+    if (g.fin || demo) return;
+    soltar();
+    const [de, a] = plan()[0];
+    if (!palos[de].classList.contains('pista')) g.pistas++; // repetir la misma pista no cuenta dos veces
+    quitarPista(); palos[de].classList.add('pista'); palos[a].classList.add('pista');
+    decir(`Lleva ${cfg.nombrePieza(g.pegs[de].at(-1))} a ${cfg.elPalo} ${ROMANOS[a]}. Desde aquí se acaba en ${plural(plan().length, 'movimiento', 'movimientos')}.`);
+    guardarPartida();
+  }
+  function pararDemo() { if (demo) { clearInterval(demo); demo = null; } }
+  function solucion() {
+    if (demo) { pararDemo(); decir('Solución detenida. Puedes seguir tú, pero esta partida ya no puntúa.'); return marcadores(); }
+    if (g.fin) return;
+    soltar(); g.ayudada = true; g.rehacer = []; marcha = false;
+    const pasos = plan().slice(), ritmo = Math.max(130, Math.min(650, 40000 / pasos.length));
+    const paso = () => {
+      const [de, a] = pasos.shift();
+      if (!pasos.length) pararDemo();
+      mover(de, a, { ms: ritmo * .8 });
+      if (demo) decir(`Solución en marcha: ${plural(pasos.length, 'movimiento pendiente', 'movimientos pendientes')}.`);
+    };
+    demo = setInterval(paso, ritmo); paso(); marcadores();
+  }
+
+  /* ---------- Final y récords ---------- */
+  function record() {
+    const r = memoria.records[clave()];
+    const viejo = cfg.recordAntiguo?.(op);
+    const v = [r, viejo].filter(x => Number.isFinite(x) && x >= 0);
+    return v.length ? Math.min(...v) : null;
+  }
+  function ganar() {
+    g.fin = true; marcha = false;
+    if (g.ayudada) { decir('Resuelto. Reinicia para intentarlo tú.'); return; }
+    const n = g.hechos.length, sobra = n - g.minimo, antes = record();
+    let estrellas = sobra === 0 ? 3 : n <= g.minimo * 1.3 ? 2 : 1;
+    if (g.pistas) estrellas = Math.min(2, estrellas);
+    const nuevoRecord = !g.pistas && (antes === null || sobra < antes);
+    if (nuevoRecord) memoria.records[clave()] = sobra;
+    borrador = { game: cfg.nombre, moves: n, time: reloj(g.segundos), seconds: Math.floor(g.segundos), detail: cfg.detalle(op), optimal: g.minimo, hints: g.pistas };
+    $('estrellas').textContent = '★'.repeat(estrellas) + '☆'.repeat(3 - estrellas);
+    $('estrellas').setAttribute('aria-label', `${estrellas} de 3 estrellas`); $('estrellas').setAttribute('role', 'img');
+    $('titFinal').textContent = sobra ? '¡Resuelto!' : '¡Solución perfecta!';
+    const lineas = [`${plural(n, 'movimiento', 'movimientos')} en ${reloj(g.segundos)}.`,
+      sobra ? `Se podía en ${g.minimo}: te han sobrado ${sobra}.` : 'No se puede hacer en menos.'];
+    if (g.pistas) lineas.push(`Con ${plural(g.pistas, 'pista', 'pistas')}: no cuenta como récord.`);
+    else if (nuevoRecord && antes !== null) lineas.push('Nuevo récord en este nivel.');
+    $('resumen').replaceChildren(...lineas.map(t => crear('div', { textContent: t })));
+    $('guardar').hidden = false; $('guardar').jugador.value = Almacen.leer(K_JUGADOR, ''); $('avisoFinal').textContent = '';
+    $('seguir').textContent = cfg.siguiente(op) ? cfg.textoSiguiente : cfg.renovable(op) ? cfg.textoNueva : 'Cerrar';
+    decir('¡Conseguido!');
+    setTimeout(() => { if (g.fin && !$('final').open) { $('final').showModal(); toc([392, 494, 587, 784]); } }, sinAnimar.matches ? 0 : 450);
+  }
+  $('repetir').onclick = () => { $('final').close(); reiniciar(); };
+  $('seguir').onclick = () => {
+    $('final').close(); const s = cfg.siguiente(op);
+    if (s) {
+      Object.assign(op, s);
+      document.querySelectorAll('#ajustes input').forEach(r => { r.checked = String(op[r.name]) === r.dataset.valor; });
+      abrir();
+    } else if (cfg.renovable(op)) nueva();
+  };
+  $('guardar').addEventListener('submit', e => {
+    e.preventDefault();
+    const player = e.target.jugador.value.trim();
+    if (!player || !borrador) return;
+    Almacen.guardar(K_JUGADOR, player);
+    const ok = Almacen.guardar(K_PUNTOS, [...puntos(), { player, ...borrador, date: Date.now() }]);
+    if (ok) { borrador = null; $('guardar').hidden = true; }
+    $('avisoFinal').textContent = ok ? 'Puntuación guardada.' : 'El navegador no permite guardar datos.';
+    tabla();
+  });
+
+  /* ---------- Puntuaciones ---------- */
+  function limpiar(r) {
+    if (!r || typeof r.player !== 'string' || typeof r.game !== 'string' || !(Number(r.moves) > 0)) return null;
+    const [m, s] = String(r.time ?? '').split(':').map(Number);
+    const seconds = Number.isFinite(Number(r.seconds)) && r.seconds !== null ? Number(r.seconds) : (m * 60 + s || 0);
+    const date = typeof r.date === 'number' ? r.date : Date.parse(r.date);
+    const x = { player: r.player.slice(0, 24), game: r.game, moves: Number(r.moves), time: reloj(seconds), seconds, detail: String(r.detail ?? ''), date: Number.isFinite(date) ? date : 0 };
+    if (Number(r.optimal) > 0) x.optimal = Number(r.optimal);
+    if (Number(r.hints) > 0) x.hints = Number(r.hints);
+    return x;
+  }
+  const puntos = () => { const l = Almacen.leer(K_PUNTOS, []); return Array.isArray(l) ? l.map(limpiar).filter(Boolean) : []; };
+  const idPunto = r => [r.player, r.game, r.moves, r.time, r.date].join('|');
+  function tabla() {
+    const grupos = Map.groupBy ? Map.groupBy(puntos().filter(r => r.game === cfg.nombre), r => r.detail)
+      : puntos().filter(r => r.game === cfg.nombre).reduce((m, r) => m.set(r.detail, [...(m.get(r.detail) || []), r]), new Map());
+    const sobra = r => r.optimal ? r.moves - r.optimal : r.moves;
+    const filas = [...grupos.keys()].sort((a, b) => cfg.ordenDetalle(a) - cfg.ordenDetalle(b) || a.localeCompare(b, 'es'))
+      .flatMap(k => grupos.get(k).sort((a, b) => (a.hints ? 1 : 0) - (b.hints ? 1 : 0) || sobra(a) - sobra(b) || a.seconds - b.seconds).slice(0, 5));
+    if (!filas.length) return $('tabla').replaceChildren(crear('p', { textContent: 'Todavía no hay ninguna. Termina una partida y guarda tu nombre.' }));
+    const cuerpo = crear('tbody');
+    for (const r of filas) {
+      const quitar = crear('button', { className: 'quitar', textContent: 'Borrar' });
+      quitar.setAttribute('aria-label', `Borrar la puntuación de ${r.player}`);
+      quitar.onclick = () => {
+        if (!confirm(`¿Borrar la puntuación de ${r.player} (${r.moves} movimientos)?`)) return;
+        Almacen.guardar(K_PUNTOS, puntos().filter(x => idPunto(x) !== idPunto(r))); tabla();
+      };
+      const mov = r.moves + (r.optimal ? ` (mínimo ${r.optimal})` : '') + (r.hints ? `, ${plural(r.hints, 'pista', 'pistas')}` : '');
+      cuerpo.append(crear('tr', {}, ...[r.detail.replace(/^0(?=\d )/, ''), r.player, mov, r.time, r.date ? new Date(r.date).toLocaleDateString('es-ES') : '—'].map(t => crear('td', { textContent: t })), crear('td', {}, quitar)));
+    }
+    $('tabla').replaceChildren(crear('table', {}, crear('thead', {}, crear('tr', {}, ...['Nivel', 'Jugador', 'Movimientos', 'Tiempo', 'Fecha', ''].map(t => crear('th', { textContent: t })))), cuerpo));
+  }
+  $('exportar').onclick = () => {
+    const datos = JSON.stringify({ format: FORMATO, version: 1, exportedAt: new Date().toISOString(), scores: puntos() }, null, 2);
+    const url = URL.createObjectURL(new Blob([datos], { type: 'application/json' }));
+    crear('a', { href: url, download: 'puntuaciones-juegos.json' }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $('avisoPuntos').textContent = 'Archivo guardado en Descargas.';
+  };
+  $('importar').onclick = () => $('fichero').click();
+  $('fichero').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (d.format !== FORMATO || !Array.isArray(d.scores)) throw new Error('formato');
+      const antes = puntos(), todas = new Map([...antes, ...d.scores.map(limpiar).filter(Boolean)].map(r => [idPunto(r), r]));
+      const nuevas = todas.size - new Set(antes.map(idPunto)).size;
+      const ok = Almacen.guardar(K_PUNTOS, [...todas.values()]); tabla();
+      $('avisoPuntos').textContent = !ok ? 'El navegador no permite guardar datos.' : nuevas ? `${plural(nuevas, 'puntuación añadida', 'puntuaciones añadidas')}.` : 'El archivo no trae puntuaciones nuevas.';
+    } catch { $('avisoPuntos').textContent = 'Ese archivo no es de puntuaciones de estos juegos.'; }
+    e.target.value = '';
+  };
+
+  /* ---------- Arrastrar, teclado y reloj ---------- */
+  $('palos').addEventListener('pointerdown', e => {
+    ignorarClic = false; const i = palos.indexOf(e.target.closest('.palo'));
+    if (i < 0 || e.button || demo || g.fin || !g.pegs[i].length || (elegido !== null && elegido !== i)) return;
+    arrastre = { i, x: e.clientX, y: e.clientY, id: e.pointerId, activo: false };
+  });
+  addEventListener('pointermove', e => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y, p = piezas.get(g.pegs[arrastre.i].at(-1));
+    if (!arrastre.activo) {
+      if (Math.hypot(dx, dy) < 8) return;
+      arrastre.activo = true; elegido = arrastre.i; quitarPista(); marcadores();
+      p.getAnimations().forEach(x => x.cancel()); p.classList.add('arriba');
+    }
+    p.style.transform = `translate(${dx}px,${dy}px)`;
+  });
+  function finArrastre(e, cancelado) {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const { i, activo } = arrastre; arrastre = null;
+    if (!activo) return;
+    ignorarClic = true; setTimeout(() => { ignorarClic = false; }, 0);
+    const c = tablero.getBoundingClientRect(), a = Math.floor((e.clientX - c.left) / c.width * np);
+    const dentro = !cancelado && a >= 0 && a < np && e.clientY > c.top - 40 && e.clientY < c.bottom + 40;
+    if (!dentro || a === i || !intentar(i, a)) soltar();
+  }
+  addEventListener('pointerup', e => finArrastre(e, false));
+  addEventListener('pointercancel', e => finArrastre(e, true));
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || $('final').open || arrastre?.activo || e.target.matches('input:not([type=radio])')) return;
+    const k = e.key.toLowerCase();
+    if (k >= '1' && k <= String(np) && k.length === 1) elegir(k - 1);
+    else if (k === 'u') deshacer(); else if (k === 'y') rehacer(); else if (k === 'p') pista(); else if (k === 'escape') soltar();
+  });
+  $('ajustes').onsubmit = e => e.preventDefault();
+  $('deshacer').onclick = deshacer; $('rehacer').onclick = rehacer; $('pista').onclick = pista;
+  $('reiniciar').onclick = reiniciar; $('nueva').onclick = nueva; $('solucion').onclick = solucion;
+  setInterval(() => {
+    const t = performance.now();
+    if (marcha && !document.hidden) { g.segundos += Math.min((t - ultimo) / 1000, 2); $('tiempo').textContent = reloj(g.segundos); }
+    ultimo = t;
+  }, 250);
+  addEventListener('visibilitychange', () => { if (document.hidden && !g.fin) guardarPartida(); });
+  addEventListener('pagehide', () => { if (!g.fin) guardarPartida(); });
+  pintarSonido(); tabla(); abrir();
+}
+</script>
+<script>
+const COLORES = ['#f2b134', '#ef8354', '#e66f8a', '#b98be0', '#7f9cf0', '#58b4d9', '#4fbf9f', '#93bf55'];
+/* Lleva los discos k…1 a la torre `meta`. Vale para cualquier colocación, no solo la inicial. */
+function resolver(pegs) {
+  const donde = []; pegs.forEach((p, i) => p.forEach(d => { donde[d] = i; }));
+  const pasos = [];
+  (function llevar(k, meta) {
+    if (!k) return;
+    if (donde[k] !== meta) {
+      llevar(k - 1, 3 - donde[k] - meta);
+      pasos.push([donde[k], meta]); donde[k] = meta;
+    }
+    llevar(k - 1, meta);
+  })(pegs.flat().length, 2);
+  return pasos;
+}
+iniciarJuego({
+  id: 'hanoi', nombre: 'Torres de Hanoi', mastiles: 3, palo: 'Torre', articulo: 'una torre', elPalo: 'la torre', vacio: 'vacía',
+  otro: ['rumba.html', 'Rumba de cubos'],
+  objetivo: 'Lleva todos los discos a la torre III. Se mueve uno cada vez y nunca puede quedar uno grande sobre uno pequeño.',
+  ayuda: ['Toca una torre para coger su disco de arriba y otra para dejarlo, o arrástralo directamente.',
+    'En «Clásico» todos los discos empiezan en la torre I. En «Desordenado» empiezan repartidos al azar: el truco de memoria no sirve y hay que pensar.',
+    'Tres estrellas si lo haces en el mínimo de movimientos, dos si te acercas. Con pistas, dos como máximo.'],
+  opciones: [
+    { id: 'discos', titulo: 'Discos', inicial: 4, valores: [3, 4, 5, 6, 7, 8].map(n => [n, String(n)]) },
+    { id: 'modo', titulo: 'Inicio', inicial: 'clasico', valores: [['clasico', 'Clásico'], ['azar', 'Desordenado']] }],
+  textoNueva: 'Nuevo reparto', textoSiguiente: 'Un disco más',
+  renovable: op => op.modo === 'azar',
+  siguiente: op => op.modo === 'clasico' && op.discos < 8 ? { discos: op.discos + 1 } : null,
+  capacidad: op => Math.max(5, op.discos),
+  crear({ discos: n, modo }) {
+    let pegs;
+    do {
+      pegs = [[], [], []];
+      for (let d = n; d; d--) pegs[modo === 'clasico' ? 0 : Math.floor(Math.random() * 3)].push(d);
+    } while (resolver(pegs).length < 2 ** n / 2); // descarta repartos casi resueltos
+    return { pegs, meta: null };
+  },
+  resolver,
+  ganado: pegs => !pegs[0].length && !pegs[1].length,
+  motivo: (pegs, de, a) => pegs[a].length && pegs[a].at(-1) < pegs[de].at(-1) ? `El disco ${pegs[de].at(-1)} no cabe sobre el ${pegs[a].at(-1)}, que es más pequeño.` : null,
+  nombrePieza: d => `el disco ${d}`,
+  pieza(d, op) {
+    const e = crear('div', { textContent: d });
+    e.style.cssText = `background:${COLORES[d - 1]};color:#1b1a17;width:${(32 + 62 * (d - 1) / (op.discos - 1)) / 3}%`;
+    return e;
+  },
+  detalle: op => String(op.discos).padStart(2, '0') + ' discos' + (op.modo === 'azar' ? ', desordenado' : ''),
+  ordenDetalle: d => parseInt(d, 10) || 99,
+  recordAntiguo(op) { const v = op.modo === 'clasico' && Number(Almacen.leer('hanoi-best-' + op.discos, 0)); return v ? v - (2 ** op.discos - 1) : NaN; },
+});
+</script>
+</body>
+</html>
